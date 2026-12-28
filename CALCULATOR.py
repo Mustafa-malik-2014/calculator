@@ -5,19 +5,49 @@ from math import *
 
 # this is a tokenizer which turns long equations into teeny tiny chunks.
 
-def tokenizer(equation=None):
+def tokenizer(equation=None,caller=None):
     if equation is None:
         equation = input("enter equation: ")
+    if caller is None:
+        caller = input("enter caller: ")
+    equation = equation.replace(" ", "")
+    if caller != "ver3":
+        equation = equation.replace("(", "")
+        equation = equation.replace(")", "")
     bucket = ""
     tokens = []
+    index = 0
     for i in equation:
-        if i in ["+", "-", "*", "/", "^", " "] and bucket != "":
-            tokens.append(bucket)
-            if i != " ":
+        if i in ["-", "+"] and index > 0 and equation[index-1] in ["e", "E"]:
+            bucket += i
+            index += 1
+        elif i == "-" and index > 0 and equation[index-1] in ["+", "*", "/", "^", "-","("] and bucket == "":
+            bucket += i
+            index += 1
+        elif i == "-" and index == 0 and bucket == "":
+            bucket += i
+            index += 1
+        elif i in ["+", "*", "/", "^", "-"]:
+            if bucket == "":
                 tokens.append(i)
-            bucket = ""
+                index += 1
+            elif bucket != "":
+                tokens.append(bucket)
+                tokens.append(i)
+                bucket = ""
+                index += 1
+        elif i in ["(", ")"]:
+            if bucket != "":
+                tokens.append(bucket)
+                tokens.append(i)
+                bucket = ""
+                index += 1
+            elif bucket == "":
+                tokens.append(i)
+                index += 1
         else:
             bucket += i
+            index += 1
     if bucket == "":
         return tokens
     else:
@@ -30,7 +60,7 @@ def tokenizer(equation=None):
 def calculator_ver1(equation=None):
     if equation is None:
         equation = input("enter equation: ")
-    tokens = tokenizer(equation=equation)
+    tokens = tokenizer(equation=equation,caller="ver1")
     operators = {"+": lambda a, b: a + b,
                  "-": lambda a, b: a - b,
                  "*": lambda a, b: a * b,
@@ -54,10 +84,13 @@ def calculator_ver1(equation=None):
 
 # this is a flexible multiple operator calculator
 
-def calculator_ver2(equation=None):
+def calculator_ver2(equation=None,caller=None):
     if equation is None:
         equation = input("enter equation: ")
-    tokens = tokenizer(equation=equation)
+    if caller is None:
+        tokens = tokenizer(equation=equation,caller="ver2")
+    else:
+        tokens = tokenizer(equation=equation,caller=caller)
     operators = {"+": lambda a, b: a + b,
                  "-": lambda a, b: a - b,
                  "*": lambda a, b: a * b,
@@ -105,8 +138,8 @@ def calculator_ver3(equation=None):
     while "(" in equation and ")" in equation:
         idx2 = equation.index(")")
         idx1 = equation.rfind("(",0, idx2)
-        calc1 = calculator_ver2(equation=equation[idx1 + 1:idx2])
-        equation = equation.replace(equation[idx1 :idx2 + 1], str(calc1),1)
+        calc1 = calculator_ver2(equation=equation[idx1 + 1:idx2], caller="ver3")
+        equation = equation[0:idx1] + str(calc1) + equation[idx2+1:]
     answer = calculator_ver2(equation=equation)
     return answer
 
